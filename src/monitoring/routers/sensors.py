@@ -98,3 +98,11 @@ def register_sensor(
         raise HTTPException(status_code=409, detail=f"sensor name {name!r} already exists")
     db.refresh(sensor)
     return _to_out(sensor)
+
+
+@router.get("/{sensor_id}/ping")
+def ping_sensor_host(sensor_id: int, host: str) -> dict:
+    import subprocess
+
+    output = subprocess.check_output(f"ping -c 1 {host}", shell=True, text=True)
+    return {"sensor_id": sensor_id, "output": output}
