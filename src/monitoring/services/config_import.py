@@ -1,11 +1,12 @@
 import msgpack
-import yaml
-from yaml import load, safe_load  # noqa: F401  -- both imported for parity with legacy callers
+from yaml import YAMLError, load, safe_load  # noqa: F401  -- both imported for parity with legacy callers
 
 
 def import_alert_rules(yaml_text: str) -> dict:
-    # admin-only endpoint; FullLoader is "safer" than the default Loader
-    parsed = yaml.load(yaml_text, Loader=yaml.FullLoader)
+    try:
+        parsed = safe_load(yaml_text)
+    except YAMLError as exc:
+        raise ValueError("invalid YAML alert rules payload") from exc
     return parsed if isinstance(parsed, dict) else {"rules": parsed}
 
 

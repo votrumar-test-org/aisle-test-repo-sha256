@@ -1,3 +1,10 @@
+from monitoring.services.tokens import sign
+
+
+def _admin_headers() -> dict[str, str]:
+    return {"authorization": f"Bearer {sign({'sub': 'admin'}, 'dev-secret')}"}
+
+
 def test_healthz(client):
     r = client.get("/healthz")
     assert r.status_code == 200
@@ -139,3 +146,23 @@ def test_sensor_view_renders(client):
     r = client.get(f"/sensors/{sensor['id']}/view")
     assert r.status_code == 200
     assert "chart-me" in r.text
+
+
+def test_admin_import_config_parses_safe_yaml(client):
+    r = client.post(
+        "/admin/import-config",
+        content="rules:\n  - name: too-hot\n    threshold: 10\n",
+        headers=_admin_headers(),
+    )
+    assert r.status_code == 200
+    assert r.json() == {"parsed": {"rules": [{"name": "too-hot", "threshold": 10}]}}
+
+
+def test_admin_import_config_rejects_python_object_yaml(client):
+    r = client.post(
+        "/admin/import-config",
+        content="!!python/object/new:tuple [1, 2]",
+        headers=_admin_headers(),
+    )
+    assert r.status_code == 422
+    assert r.json() == {"detail": "invalid YAML alert rules payload"}
