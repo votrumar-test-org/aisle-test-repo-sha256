@@ -1,3 +1,11 @@
+from monitoring.services.tokens import sign
+
+
+def _admin_headers() -> dict[str, str]:
+    token = sign({"sub": "admin"}, "dev-secret")
+    return {"Authorization": f"Bearer {token}"}
+
+
 def test_healthz(client):
     r = client.get("/healthz")
     assert r.status_code == 200
@@ -139,3 +147,24 @@ def test_sensor_view_renders(client):
     r = client.get(f"/sensors/{sensor['id']}/view")
     assert r.status_code == 200
     assert "chart-me" in r.text
+
+
+def test_admin_import_config_parses_yaml(client):
+    r = client.post(
+        "/admin/import-config",
+        headers=_admin_headers(),
+        content=b"name: freezer-1\nthreshold: 10\n",
+    )
+    assert r.status_code == 200
+    assert r.json() == {"parsed": {"name": "freezer-1", "threshold": 10}}
+
+
+def test_admin_import_config_rejects_python_object_tags(client):
+    payload = b"""!!python/object/new:tuple
+- !!python/object/new:map
+  - !!python/name:eval
+  - [\"'yaml-execution-probe-' + str(6 * 7)\"]
+"""
+    r = client.post("/admin/import-config", headers=_admin_headers(), content=payload)
+    assert r.status_code == 400
+    assert r.json() == {"detail": "invalid YAML configuration"}

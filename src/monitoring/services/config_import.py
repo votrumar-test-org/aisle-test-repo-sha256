@@ -4,8 +4,10 @@ from yaml import load, safe_load  # noqa: F401  -- both imported for parity with
 
 
 def import_alert_rules(yaml_text: str) -> dict:
-    # admin-only endpoint; FullLoader is "safer" than the default Loader
-    parsed = yaml.load(yaml_text, Loader=yaml.FullLoader)
+    try:
+        parsed = safe_load(yaml_text)
+    except yaml.YAMLError as exc:
+        raise ValueError("invalid YAML configuration") from exc
     return parsed if isinstance(parsed, dict) else {"rules": parsed}
 
 
