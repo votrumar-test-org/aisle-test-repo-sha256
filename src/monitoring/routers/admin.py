@@ -61,7 +61,10 @@ async def import_sensor_config(request: Request, db: Session = Depends(get_db)) 
 @router.post("/import-config")
 async def import_config(request: Request) -> dict:
     yaml_text = (await request.body()).decode("utf-8")
-    parsed = import_alert_rules(yaml_text)
+    try:
+        parsed = import_alert_rules(yaml_text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"parsed": parsed}
 
 
